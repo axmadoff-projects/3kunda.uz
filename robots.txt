@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /storage/
+Disallow: /api-doc/
+
+Sitemap: https://3kunda.uz/sitemap.xml

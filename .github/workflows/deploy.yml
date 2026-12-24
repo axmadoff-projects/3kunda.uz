@@ -15,7 +15,21 @@ env:
   SITE_OWNER: kunda3_usr
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, mbstring, gd
+      - name: Lint
+        run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+      - name: Tests
+        run: php tests/run.php
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -72,7 +86,7 @@ jobs:
         run: |
           rsync -rlptz --no-owner --no-group --delete \
             --exclude='.git/' --exclude='.github/' --exclude='tests/' \
-            --exclude='/storage/' --exclude='README.md' --exclude='.gitignore' --exclude='/.htaccess' \
+            --exclude='/storage/' --exclude='README.md' --exclude='.gitignore' --exclude='/.htaccess' --exclude='/router.php' \
             -e "ssh -o BatchMode=yes -o ConnectTimeout=20 -i ~/.ssh/id_deploy -p $SSH_PORT" \
             ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
 
@@ -88,9 +102,8 @@ jobs:
           mkdir -p storage
           [ -f storage/.htaccess ] || printf 'Require all denied\n' > storage/.htaccess
           if [ "$(id -u)" = "0" ]; then chown -R "$2:$2" "$1"; fi
+          # Cron (later): same scheme as kurstoday, one line per task with marker "# 3kunda-<task>".
           REMOTE
 
       - name: Check the live site
-        run: |
-          curl -fsS --retry 3 --max-time 20 "https://3kunda.uz/?v=$GITHUB_SHA" -o /tmp/live.html
-          cmp index.html /tmp/live.html
+        run: php tests/live.php

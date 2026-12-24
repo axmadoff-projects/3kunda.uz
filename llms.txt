@@ -1,0 +1,11 @@
+# 3kunda
+
+> 3kunda (3kunda.uz) is a web developer brand from Uzbekistan, in IT since 2016, that builds websites, CRM systems, Telegram bots and mobile apps with AI tools. Main offer: turnkey promo website (domain purchase, hosting and SSL, Uzbek/Russian site, Telegram bot for leads, Telegram channel with autoposting, basic SEO, 100% handover) in 3 days for 599 000 UZS.
+
+- [Home (Uzbek)](https://3kunda.uz/)
+- [Home (Russian)](https://3kunda.uz/ru/)
+- [About](https://3kunda.uz/about/)
+
+## Works
+- [kurstoday.uz](https://kurstoday.uz/): bank currency rates comparison, Telegram channel autoposting, support chat.
+- [arzonbek.uz](https://arzonbek.uz/): electronics price comparison across 8 stores, with a Telegram bot.

@@ -1,0 +1,5 @@
+/storage/*
+!/storage/.htaccess
+.DS_Store
+/src/pictures/out/
+__pycache__/
