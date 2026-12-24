@@ -20,7 +20,7 @@ function render(string $path, bool $in = true, array $post = []): array {
 foreach (['/' => 'uz', '/ru/' => 'ru', '/ishlar/kurstoday/' => 'uz', '/ru/ishlar/kurstoday/' => 'ru', '/ishlar/arzonbek/' => 'uz', '/ru/ishlar/arzonbek/' => 'ru', '/about/' => 'uz', '/ru/about/' => 'ru', '/privacy/' => 'uz', '/ru/privacy/' => 'ru'] as $p => $lang) {
     [$st, $html] = render($p);
     check($st === 200, "$p: 200");
-    check(str_contains($html, "<html lang=\"$lang\" class=\"no-js\">"), "$p: lang $lang");
+    check(str_contains($html, "<html lang=\"$lang\" class=\"no-js\" data-theme=\"dark\">"), "$p: lang $lang");
     check(!preg_match('~(Warning|Notice|Fatal|Deprecated)~', $html), "$p: no PHP errors");
     check(str_contains($html, '<link rel="canonical" href="https://3kunda.uz' . $p . '">'), "$p: canonical");
     check(substr_count($html, 'hreflang=') >= 3, "$p: hreflang");

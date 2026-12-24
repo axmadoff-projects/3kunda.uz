@@ -1,5 +1,5 @@
 /* 3kunda v16: black, white and lime. Three slabs = three days: day changes, menu, button hover. The logo is a cube that counts the days.
-   Colours come from contexts (.dk, .lm, sections); html[data-theme=light|dark] changes the contexts, no attribute = the designed mix.
+   Colours come from contexts (.dk, .lm, sections); html[data-theme=light|dark] changes the contexts (dark = first visit), no attribute = the designed mix.
    --s surface, --card a card on it, --ac accent, --on text on accent, --h button hover, --tx text.
    Only transform and opacity move while scrolling, so it stays smooth on phones. */
 @font-face{font-family:Madefor;font-weight:400 800;font-display:swap;src:url(/assets/fonts/madefor-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+02BB-02BC,U+2000-206F}

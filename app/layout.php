@@ -53,10 +53,10 @@ function page_head(string $title, string $desc, string $key, string $ld = ''): v
     $base = $config['url'];
     $other = $lang === 'ru' ? 'uz' : 'ru';
     ?><!DOCTYPE html>
-<html lang="<?= $lang ?>" class="no-js">
+<html lang="<?= $lang ?>" class="no-js" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<script>(function(r){r.className='js';try{var t=localStorage.getItem('k3t');if(t==='light'||t==='dark')r.dataset.theme=t}catch(e){}})(document.documentElement)</script>
+<script>(function(r){r.className='js';try{var t=localStorage.getItem('k3t');if(t==='light')r.dataset.theme=t;else if(t==='mix')delete r.dataset.theme}catch(e){}})(document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($title) ?></title>
 <meta name="description" content="<?= h($desc) ?>">

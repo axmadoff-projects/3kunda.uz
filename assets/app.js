@@ -131,13 +131,13 @@
   function onScroll() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
   W.addEventListener('scroll', onScroll, { passive: true }); W.addEventListener('resize', onScroll); frame();
 
-  // Colours: designed mix, light, dark. The new ones open as a circle from the button.
-  var th = $('.js-theme'), modes = ['', 'light', 'dark'], names = th.dataset.l.split('|');
+  // Colours: dark (first visit), light, designed mix. The new ones open as a circle from the button.
+  var th = $('.js-theme'), modes = ['dark', 'light', ''], names = th.dataset.l.split('|');
   function name() { var l = names[modes.indexOf(root.dataset.theme || '')]; th.setAttribute('aria-label', l); th.title = l; }
   function paint(m) { if (m) root.dataset.theme = m; else delete root.dataset.theme; name(); }
   th.addEventListener('click', function () {
     var m = modes[(modes.indexOf(root.dataset.theme || '') + 1) % 3], b = th.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-    try { if (m) localStorage.setItem('k3t', m); else localStorage.removeItem('k3t'); } catch (e) {}
+    try { localStorage.setItem('k3t', m || 'mix'); } catch (e) {}
     if (calm || !d.startViewTransition) return paint(m);
     root.classList.add('th-go');
     var v = d.startViewTransition(function () { paint(m); });
