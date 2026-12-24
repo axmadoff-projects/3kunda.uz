@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 // POST endpoint for every lead form. Answers JSON {ok:true} or {ok:false,error:code}.
+date_default_timezone_set('Asia/Tashkent');
 require __DIR__ . '/../app/Lead.php';
 $config = require __DIR__ . '/../app/config.php';
 // Without JS the browser posts a plain form: answer with a redirect back instead of JSON.

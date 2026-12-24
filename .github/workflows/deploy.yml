@@ -102,7 +102,12 @@ jobs:
           mkdir -p storage
           [ -f storage/.htaccess ] || printf 'Require all denied\n' > storage/.htaccess
           if [ "$(id -u)" = "0" ]; then chown -R "$2:$2" "$1"; fi
-          # Cron (later): same scheme as kurstoday, one line per task with marker "# 3kunda-<task>".
+          # Cron as the site owner. Idempotent: the line is replaced by its marker.
+          PHP=$(command -v php8.3 || ls -d /opt/php83/bin/php 2>/dev/null || command -v php)
+          if [ "$(id -u)" = "0" ]; then CT="crontab -u $2"; else CT="crontab"; fi
+          LINE="*/5 * * * * $PHP $1/cron/tick.php >> $1/storage/cron.log 2>&1 # 3kunda-tick"
+          { $CT -l 2>/dev/null | grep -v '# 3kunda-tick' || true; echo "$LINE"; } | $CT -
+          $CT -l | grep '# 3kunda-tick'
           REMOTE
 
       - name: Check the live site

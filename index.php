@@ -17,6 +17,9 @@ $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 if ($path === '/sitemap.xml') { require __DIR__ . '/sitemap.php'; exit; }
 if ($path === '/index.php') { header('Location: /', true, 301); exit; }
 
+if ($path === '/admin') { header('Location: /admin/', true, 301); exit; }
+if ($path === '/admin/') { require __DIR__ . '/app/admin.php'; exit; }
+
 const PAGES = ['' => 'home', 'about/' => 'about', 'privacy/' => 'privacy', 'ishlar/kurstoday/' => 'kurstoday', 'ishlar/arzonbek/' => 'arzonbek',
     'sayt-yaratish/' => 'sayt-yaratish', 'sayt-narxi/' => 'sayt-narxi', 'internet-dokon/' => 'internet-dokon', 'telegram-bot/' => 'telegram-bot', 'crm-tizim/' => 'crm-tizim', 'mobil-ilova/' => 'mobil-ilova'];
 if (!preg_match('~^/(ru/)?([a-z/-]*)$~', $path, $m)) $m = null;

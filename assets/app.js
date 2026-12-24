@@ -250,10 +250,12 @@
     if (q.classList.contains('is-busy') || q.classList.contains('is-ok')) return;
     if (digits(tel.value).length !== 9) { fail('phone'); tel.focus(); return; }
     q.classList.remove('is-err'); q.classList.add('is-busy'); msg.textContent = '';
-    fetch(q.action, { method: 'POST', body: new FormData(q), headers: { Accept: 'application/json' } })
+    var fd = new FormData(q), src = W.k3src || {}; for (var k in src) fd.append(k, src[k]);
+    fetch(q.action, { method: 'POST', body: fd, headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j.ok) return fail(j.error);
+        if (W.k3lead) W.k3lead();
         var card = $('.quiz__q', q), box = card.getBoundingClientRect(), b = send.getBoundingClientRect(), h = $('.done__h span', q), nm = $('input[name=name]', q).value.trim().split(/\s+/)[0].slice(0, 18);
         card.style.setProperty('--bx', b.left + b.width / 2 - box.left + 'px'); card.style.setProperty('--by', b.top + b.height / 2 - box.top + 'px');
         if (nm) h.textContent = nm + ', ' + h.textContent.charAt(0).toLowerCase() + h.textContent.slice(1);

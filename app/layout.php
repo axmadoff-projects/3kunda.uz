@@ -48,6 +48,12 @@ function contacts(): string {
     return '<a href="tel:' . h($tel) . '">' . h($config['phone']) . '</a>' . $tg;
 }
 
+/** Ad counters switched on in the admin panel; every value was checked there. */
+function ad_counters(): array {
+    global $config;
+    return array_filter((array) json_decode((string) @file_get_contents($config['storage'] . '/crm/counters.json'), true));
+}
+
 function page_head(string $title, string $desc, string $key, string $ld = ''): void {
     global $t, $lang, $config, $page;
     $base = $config['url'];
@@ -125,6 +131,8 @@ function page_foot(): void {
   <div class="ft__w" aria-hidden="true"><?= k3_cube() ?><?php foreach (str_split('kunda') as $i => $c): ?><b style="--i:<?= $i ?>"><?= $c ?></b><?php endforeach; ?></div>
 </footer>
 <script id="ax-i18n" type="application/json"><?= json_encode(['err' => $t['f_err']], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<?php if ($ads = ad_counters()): ?><script id="k3-ads" type="application/json"><?= json_encode($ads) ?></script>
+<?php endif; ?><script src="<?= asset('track.js') ?>" defer></script>
 <script src="<?= asset('app.js') ?>" defer></script>
 </body>
 </html>

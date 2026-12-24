@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /storage/
+Disallow: /admin/
 
 Sitemap: https://3kunda.uz/sitemap.xml

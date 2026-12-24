@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 
-/** Lead forms: CSRF token, validation by whitelist, rate limit, JSONL storage, optional Telegram notice. */
+/** Lead forms: CSRF token, validation by whitelist, rate limit, JSONL storage, the CRM of the admin panel, optional Telegram notice. */
+require_once __DIR__ . '/Crm.php';
+require_once __DIR__ . '/Visits.php';
+
 final class Lead {
     const TYPES = ['quick', 'brief', 'call', 'footer', 'menu'];
     const BIZ = ['shop', 'service', 'edu', 'food', 'med', 'other'];
@@ -40,7 +43,8 @@ final class Lead {
         if ($phone === null) return [null, 'phone'];
         $name = trim(preg_replace('/\s+/u', ' ', (string) ($in['name'] ?? '')));
         if (mb_strlen($name) > 60 || ($name !== '' && !preg_match("/^[\p{L}\p{M} .'ʻ‘’-]+$/u", $name))) return [null, 'name'];
-        $lead = ['type' => $type, 'name' => $name, 'phone' => $phone, 'lang' => ($in['lang'] ?? '') === 'ru' ? 'ru' : 'uz'];
+        $lead = ['type' => $type, 'name' => $name, 'phone' => $phone, 'lang' => ($in['lang'] ?? '') === 'ru' ? 'ru' : 'uz',
+            'sid' => preg_match('~^[a-z0-9]{6,20}$~', (string) ($in['sid'] ?? '')) ? $in['sid'] : '', 'src' => Visits::src($in['u'] ?? '', $in['r'] ?? '', $in['p'] ?? '')];
         if ($type === 'brief') {
             $biz = (string) ($in['biz'] ?? '');
             $need = array_values(array_intersect(self::NEED, (array) ($in['need'] ?? [])));
@@ -70,20 +74,8 @@ final class Lead {
         @mkdir($dir, 0700, true);
         $lead = ['at' => date(DATE_ATOM)] + $lead;
         file_put_contents($dir . '/' . date('Y-m') . '.jsonl', json_encode($lead, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
-        $this->telegram($lead);
-    }
-
-    /** Sends the lead to Telegram when storage/telegram.json {"token","chat"} exists (the owner fills it in on the server). */
-    private function telegram(array $lead): void {
-        $cfg = json_decode((string) @file_get_contents($this->storage . '/telegram.json'), true);
-        if (!is_array($cfg) || empty($cfg['token']) || empty($cfg['chat'])) return;
-        $lines = ['Yangi ariza (' . $lead['type'] . ')', $lead['name'] !== '' ? 'Ism: ' . $lead['name'] : null, 'Tel: ' . $lead['phone']];
-        foreach (['biz', 'has', 'when', 'note'] as $k) if (!empty($lead[$k])) $lines[] = $k . ': ' . $lead[$k];
-        if (!empty($lead['need'])) $lines[] = 'need: ' . implode(', ', $lead['need']);
-        $ch = curl_init('https://api.telegram.org/bot' . rawurlencode((string) $cfg['token']) . '/sendMessage');
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => ['chat_id' => (string) $cfg['chat'], 'text' => implode("\n", array_filter($lines))],
-            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS]);
-        curl_exec($ch);
-        curl_close($ch);
+        $id = (new Crm($this->storage))->add($lead);
+        $lines = ['Новая заявка' . ($lead['name'] !== '' ? ': ' . $lead['name'] : ''), $lead['phone'], 'Откуда: ' . Visits::source($lead['src'] ?? []), $lead['note'] ?? '', 'https://3kunda.uz/admin/?p=lead&id=' . $id];
+        Crm::telegram($this->storage, implode("\n", array_filter($lines)));
     }
 }

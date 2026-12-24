@@ -103,4 +103,35 @@ for ($i = 0; $i < 5; $i++) $L->allow('198.51.100.1');
 check(!$L->allow('198.51.100.1'), 'lead: rate limit');
 exec('rm -rf ' . escapeshellarg($tmp));
 
+// Admin panel: sources, visit log, leads.
+date_default_timezone_set('Asia/Tashkent');
+$src = Visits::src('utm_source=instagram&utm_medium=cpc&utm_campaign=kafe&x=1&gclid[]=a', 'https://l.instagram.com/?u=1', '/ru/');
+check($src['utm'] === ['utm_source' => 'instagram', 'utm_medium' => 'cpc', 'utm_campaign' => 'kafe'] && Visits::source($src) === 'Instagram, реклама', 'visits: ad tags kept, junk dropped');
+foreach ([['', 'https://www.google.com/', 'Google, поиск'], ['', 'https://yandex.uz/search', 'Яндекс, поиск'], ['gclid=1', '', 'Google, реклама'], ['', 'https://3kunda.uz/x', 'Прямой заход'], ['', 'javascript:alert(1)', 'Прямой заход'], ['', 'https://notgoogle.com/', 'notgoogle.com']] as [$u, $r, $w]) check(Visits::source(Visits::src($u, $r, '/')) === $w, "visits: $w");
+$V = new Visits("$tmp/visits");
+$V->allow('1.1.1.1');
+$V->log(['s' => 'abcdef1', 'ip' => '1.1.1.1', 'cc' => 'UZ', 'ua' => 'x', 'p' => '/', 'src' => $src, 'n' => 2, 'sc' => '1x1']);
+$V->log(['s' => 'abcdef1', 'ip' => '1.1.1.1', 'cc' => 'UZ', 'ua' => 'x', 'e' => ['tel']]);
+$s = $V->sessions(1)['abcdef1'];
+check(count($s['steps']) === 2 && $s['n'] === 2 && Visits::isBot('Googlebot/2.1'), 'visits: steps grouped into one visit, bots known');
+$L->save($L->validate(['csrf' => $L->token(), 'sid' => 'abcdef1', 'u' => 'utm_campaign=kafe', 'p' => '/ru/'] + $br)[0]);
+$C = new Crm($tmp);
+$id = (string) array_key_first($C->leads());
+check($C->leads()[$id]['src']['utm']['utm_campaign'] === 'kafe' && $C->leads()[$id]['sid'] === 'abcdef1', 'crm: site order arrives with its campaign and visit');
+$C->change($id, ['stage' => 'work', 'next' => 5]);
+$C->change($id, ['pinged' => 1]);
+$C->change($id, ['next' => 9], ['k' => 'call', 'dir' => 'out', 'res' => 'ok', 'min' => 3, 'text' => 'a']);
+$l = $C->leads()[$id];
+check($l['stage'] === 'work' && $l['start'] === date('Y-m-d') && $l['pinged'] === 0 && array_column($l['hist'], 'k') === ['made', 'stage', 'call'], 'crm: stage starts the three days, history kept, a new reminder rings again');
+check(count(Crm::calls($C->leads())) === 1 && !$C->change('nope', []), 'crm: calls listed, missing lead reported');
+check([Crm::day(date('Y-m-d')), Crm::day(date('Y-m-d', strtotime('-2 days'))), Crm::day(date('Y-m-d', strtotime('-9 days')))] === [1, 3, 4], 'crm: day 1, day 3, late');
+file_put_contents("$tmp/crm/leads.json", '{broken');
+try { $C->change($id, []); $kept = false; } catch (JsonException) { $kept = file_get_contents("$tmp/crm/leads.json") === '{broken'; }
+check($kept, 'crm: a broken file is never overwritten');
+exec('rm -rf ' . escapeshellarg($tmp));
+$html = implode("\n", render('/admin/', false));
+check(str_contains($html, 'Вход в админ-панель') && !str_contains($html, 'js-board'), 'admin: closed without a password');
+check(str_contains(implode("\n", render('/admin/', false, ['a' => 'delete', 'id' => 'x'])), 'Вход в админ-панель'), 'admin: actions need sign-in');
+check(!str_contains(render('/')[1], 'googletagmanager'), 'site: no ad counters until switched on');
+
 exit($fail ? 1 : 0);

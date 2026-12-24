@@ -14,11 +14,11 @@ $INFO = [
             ['key', 'G‘oyadan natijagacha', 'Noldan 100% ishga tushirishni kafolatlaymiz: domendan to topshirishgacha hammasini o‘zimiz qilamiz. Siz faqat ma’qullaysiz va to‘laysiz, birinchi yil himoya va yordam bizdan.'],
             ['site', 'Real ishlar', 'kurstoday.uz: banklardagi valyuta kurslarini solishtiradigan sayt, Telegram-kanalga avtopost va yordam chati bilan. arzonbek.uz: texnika narxlarini do‘konlar bo‘yicha solishtiradigan sayt.'],
         ]],
-        'privacy' => ['Maxfiylik siyosati | 3kunda', '3kunda qanday ma’lumot to‘playdi: faqat ariza shakllaridagi ism, telefon va brif javoblari.', 'Maxfiylik siyosati',
-            'Qisqasi: biz faqat siz bilan bog‘lanish uchun kerak bo‘lgan ma’lumotni olamiz va uni hech kimga bermaymiz.', [
-            ['shield', 'Cookie', 'Sayt reklama va kuzatuv cookie fayllaridan foydalanmaydi. Ishga tushgunga qadar faqat kirish kodi uchun texnik cookie saqlanadi.'],
-            ['lead', 'Arizalar', 'Ariza qoldirsangiz, ismingiz, telefon raqamingiz va brif javoblaringiz serverda saqlanadi va Telegram orqali bizga yuboriladi. Ular faqat siz bilan bog‘lanish va buyurtma bo‘yicha ishlash uchun ishlatiladi, uchinchi shaxslarga berilmaydi.'],
-            ['server', 'Server jurnallari', 'Server texnik jurnallarni (IP manzil, sana, so‘ralgan sahifa) xavfsizlik uchun qisqa muddat saqlaydi.'],
+        'privacy' => ['Maxfiylik siyosati | 3kunda', '3kunda qanday ma’lumot to‘playdi: arizadagi ism, telefon va brif javoblari hamda saytga tashriflar statistikasi.', 'Maxfiylik siyosati',
+            'Qisqasi: siz bilan bog‘lanish va sayt qanday ishlayotganini bilish uchun kerak ma’lumotni olamiz. Ism va telefonni hech kimga bermaymiz.', [
+            ['shield', 'Cookie', 'Sayt brauzeringizda tashrif raqamini, siz kirgan reklama havolasini va tanlangan mavzuni saqlaydi. Reklama boshlaganimizda Google, Meta, Yandex va TikTok ham o‘z cookie fayllarini qo‘yishi mumkin: ular shu orqali qaysi e’lon ishlaganini hisoblaydi.'],
+            ['lead', 'Arizalar', 'Ariza qoldirsangiz, ismingiz, telefon raqamingiz va brif javoblaringiz serverda saqlanadi va Telegram orqali bizga yuboriladi. Ular faqat siz bilan bog‘lanish va buyurtma bo‘yicha ishlash uchun ishlatiladi, uchinchi shaxslarga berilmaydi. Telefonda gaplashsak, suhbat haqida qisqa qayd qoladi, qo‘ng‘iroq yozib olinsa, oldindan ogohlantiramiz.'],
+            ['server', 'Tashriflar', 'Qaysi sahifalar ochilgani, qayerdan kirilgani, IP manzil va qurilma turini 90 kungacha saqlaymiz. Buni faqat biz ko‘ramiz: saytda nima tushunarsiz va qaysi reklama ishlayotganini bilish uchun.'],
             ['support', 'O‘chirish', 'Ma’lumotlaringizni o‘chirishni xohlasangiz, biz bilan bog‘laning: hammasini o‘chirib tashlaymiz.'],
         ]],
     ],
@@ -35,11 +35,11 @@ $INFO = [
             ['key', 'Под ключ', 'От домена до сдачи всё делаем сами. Вы только одобряете и оплачиваете, а первый год защиты и поддержки на нас.'],
             ['site', 'Реальные работы', 'kurstoday.uz: сайт сравнения курсов валют в банках с автопостингом в Telegram-канал и чатом поддержки. arzonbek.uz: сайт, который сравнивает цены на технику по магазинам.'],
         ]],
-        'privacy' => ['Политика конфиденциальности | 3kunda', 'Какие данные собирает 3kunda: только имя, телефон и ответы брифа из форм заявок.', 'Политика конфиденциальности',
-            'Коротко: берём только то, что нужно, чтобы связаться с вами, и никому это не передаём.', [
-            ['shield', 'Cookie', 'Сайт не использует рекламные и отслеживающие cookie. До запуска сохраняется только технический cookie для кода доступа.'],
-            ['lead', 'Заявки', 'Если вы оставляете заявку, имя, номер телефона и ответы брифа хранятся на сервере и приходят нам в Telegram. Они используются только для связи с вами и работы по заказу и не передаются третьим лицам.'],
-            ['server', 'Журналы сервера', 'Сервер недолго хранит технические журналы (IP-адрес, дата, запрошенная страница) для безопасности.'],
+        'privacy' => ['Политика конфиденциальности | 3kunda', 'Какие данные собирает 3kunda: имя, телефон и ответы брифа из заявок, а также статистика посещений сайта.', 'Политика конфиденциальности',
+            'Коротко: берём то, что нужно, чтобы связаться с вами и понять, как работает сайт. Имя и телефон никому не передаём.', [
+            ['shield', 'Cookie', 'Сам сайт хранит в вашем браузере номер визита, рекламную ссылку, по которой вы пришли, и выбранную тему. Когда мы запускаем рекламу, свои cookie могут ставить Google, Meta, Яндекс и TikTok: так они считают, какое объявление сработало.'],
+            ['lead', 'Заявки', 'Если вы оставляете заявку, имя, номер телефона и ответы брифа хранятся на сервере и приходят нам в Telegram. Они используются только для связи с вами и работы по заказу и не передаются третьим лицам. Если мы созвонимся, в карточке остаётся заметка о разговоре, а о записи звонка мы предупреждаем заранее.'],
+            ['server', 'Посещения', 'До 90 дней храним, какие страницы открывали, откуда пришли, IP-адрес и тип устройства. Это видим только мы: смотрим, что на сайте непонятно и какая реклама работает.'],
             ['support', 'Удаление', 'Чтобы удалить ваши данные, свяжитесь с нами: удалим всё.'],
         ]],
     ],

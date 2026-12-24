@@ -20,7 +20,7 @@ foreach (['/robots.txt' => 'robots.txt', '/assets/style.css?v=' . time() => 'ass
     echo $ok ? 'ok   ' : 'FAIL ', "$f is the new version\n";
     $fail += !$ok;
 }
-foreach (['/nope/' => 404, '/sitemap.xml' => 200, '/storage/secret.key' => 403, '/app/config.php' => 403] as $p => $want) {
+foreach (['/nope/' => 404, '/sitemap.xml' => 200, '/storage/secret.key' => 403, '/app/config.php' => 403, '/admin/' => 200, '/storage/crm/leads.json' => 403] as $p => $want) {
     $st = $get($p)[0];
     echo $st === $want ? 'ok   ' : 'FAIL ', "$p $st (want $want)\n";
     $fail += $st !== $want;
