@@ -11,7 +11,11 @@ $money = array_sum(array_column(array_filter($pays, fn($x) => $x['t'] >= $t0), '
 $debt = array_sum(array_map(fn($l) => in_array($l['stage'], ['deal', 'work', 'done'], true) ? max(0, $l['sum'] - Crm::paid($l)) : 0, $leads));
 $reach = array_map(fn($l) => Crm::reached($l), $cur);
 $at = fn(int $n) => count(array_filter($reach, fn($r) => $r >= $n));
-$visits = $days ? count((new Visits("$st/visits"))->sessions($days)) : 0;
+$two = (new Visits("$st/visits"))->sessions($days ? min(Visits::KEEP, $days * 2) : Visits::KEEP);
+$now = array_filter($two, fn($s) => $s['start'] >= $t0);
+$p0 = $days && $days <= 45 ? since($days * 2) : 0;
+$was = $p0 ? count($two) - count($now) : 0;
+$had = $p0 ? count(array_filter($leads, fn($l) => $l['at'] >= $p0 && $l['at'] < $t0)) : 0;
 $ans = array_values(array_filter(array_map(fn($l) => $l['from'] === '' ? Crm::answered($l) : null, $cur), fn($x) => $x !== null));
 sort($ans);
 $mid = $ans ? $ans[intdiv(count($ans), 2)] : null;
@@ -26,29 +30,32 @@ foreach ($cur as $l) {
     foreach ($l['need'] as $x) $need[$i18n['ru']['bf_need'][$x] ?? $x] = ($need[$i18n['ru']['bf_need'][$x] ?? $x] ?? 0) + 1;
     if ($l['biz'] !== '') { $b = $i18n['ru']['bf_biz'][$l['biz']] ?? $l['biz']; $biz[$b] = ($biz[$b] ?? 0) + 1; }
 }
-uasort($src, fn($a, $b) => [$b[2], $b[0]] <=> [$a[2], $a[0]]);
+uasort($src, fn($a, $b) => [$b[0], $b[2]] <=> [$a[0], $a[2]]);
 foreach ([&$why, &$need, &$biz] as &$x) arsort($x);
 unset($x);
-$rows = function (array $a) use ($cur) { $r = []; foreach ($a as $k => $n) $r[] = [$k, $n, pct($n, count($cur))]; return meters($r); };
+$rows = function (array $a) use ($cur) { $r = []; foreach (array_slice($a, 0, 5, true) as $k => $n) $r[] = [$k, $n, pct($n, count($cur)), $n]; return meters($r); };
+$ago = $p0 ? [1 => 'вчера', 7 => 'прошлые 7 дней', 30 => 'прошлые 30 дней'][$days] . ': ' : '';
+$wait = $mid === null ? '' : ($mid < 60 ? 'минуту' : ($mid < 7200 ? plural(intdiv($mid, 60), 'минуту', 'минуты', 'минут') : plural(intdiv($mid, 3600), 'час', 'часа', 'часов')));
 $months = [];
-for ($i = 5; $i >= 0; $i--) $months[date('Y-m', strtotime("first day of -$i month"))] = 0;
-foreach ($pays as $x) if (isset($months[$m = date('Y-m', $x['t'])])) $months[$m] += $x['sum'];
-$MN = ['', 'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+for ($i = 5; $i >= 0; $i--) $months[date('Y-m', $t = strtotime("first day of -$i month"))] = [['', 'Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'][(int) date('n', $t)], 0, 0];
+foreach ($pays as $x) if (isset($months[$m = date('Y-m', $x['t'])])) $months[$m][2] += $x['sum'];
+$item = function (array $x) use ($leads): void { [$id, $what, $t, $hot] = $x; $l = $leads[$id]; ?><li<?= $hot ? ' class="hot-l"' : '' ?>><a href="/admin/?p=lead&amp;id=<?= $id ?>"><b><?= h($what) ?></b><span><?= h($l['name'] ?: $l['phone']) ?></span><time><?= $what === 'Ответить на заявку' ? (time() - $t < 60 ? '' : 'ждёт ') . ago($t) : h(preg_replace('~, 00:00$~', '', when($t))) ?></time></a></li><?php };
 ?>
 <header class="top"><h1>Сводка</h1><?= seg($PER, $days, []) ?></header>
-<div class="two wide">
-<section><h2>Сделать сейчас</h2>
-  <?php if (!$todo): ?><p class="empty">Всё сделано. Здесь появятся новые заявки, звонки, сроки проектов, долги и продления доменов.</p>
-  <?php else: ?><ol class="todo"><?php foreach (array_slice($todo, 0, 12) as [$id, $what, $t, $hot]): $l = $leads[$id]; ?><li<?= $hot ? ' class="hot-l"' : '' ?>><a href="/admin/?p=lead&amp;id=<?= $id ?>"><b><?= h($what) ?></b><span><?= h($l['name'] ?: $l['phone']) ?></span><time><?= $what === 'Ответить на заявку' ? (time() - $t < 60 ? '' : 'ждёт ') . ago($t) : h(preg_replace('~, 00:00$~', '', when($t))) ?></time></a></li><?php endforeach; ?></ol><?php if (count($todo) > 12): ?><p class="col__s">И ещё <?= count($todo) - 12 ?></p><?php endif; ?><?php endif; ?></section>
-<section><p class="sent">Получили <b><?= sum($money) ?: '0 сум' ?></b>. <?= $debt ? 'Ещё должны <b>' . sum($debt) . '</b>. ' : '' ?>Пришло <b><?= plural(count($cur), 'заявка', 'заявки', 'заявок') ?></b>, продано <b><?= $at(4) ?></b><?= $at(4) ? ', это ' . pct($at(4), count($cur)) : '' ?>.<?php if ($mid !== null): ?> На заявку с сайта обычно отвечаем через <b><?= $mid < 60 ? 'минуту' : ($mid < 7200 ? plural(intdiv($mid, 60), 'минуту', 'минуты', 'минут') : plural(intdiv($mid, 3600), 'час', 'часа', 'часов')) ?></b>.<?php endif; ?></p>
-  <h2>Путь от визита до денег</h2><?php
-    $f = [...($days ? [['Зашли на сайт', $visits]] : []), ['Оставили заявку', count($cur)], ['Поговорили', $at(1)], ['Договорились', $at(2)], ['Начали делать', $at(3)], ['Сдали сайт', $at(4)]];
+<?= stats([
+    ['Визиты', count($now), $ago !== '' ? $ago . $was : 'за последние 90 дней'],
+    ['Заявки', count($cur), $ago !== '' ? $ago . $had : pct(count($cur), count($now)) . ' от визитов'],
+    ['Продажи', $at(4), $at(4) ? pct($at(4), count($cur)) . ' от заявок' : 'сданных сайтов пока нет'],
+    ['Получено', sum($money) ?: '0', $debt ? 'ещё должны ' . sum($debt) : 'долгов нет'],
+]) ?>
+<div class="g">
+  <?= panel(8, 'Визиты и заявки', chart(spread($days, array_map(fn($s) => [$s['start'], 1], $now), array_map(fn($l) => [$l['at'], 1], $cur)), 'Визиты', 'Заявки')) ?>
+  <section class="p s4 first"><h2>Сделать сейчас</h2><?php if (!$todo): ?><p class="none">Всё сделано</p><?php else: ?><ol class="todo"><?php array_map($item, array_slice($todo, 0, 5)); ?></ol><?php if (count($todo) > 5): ?><details class="more"><summary>Ещё <?= count($todo) - 5 ?></summary><ol class="todo"><?php array_map($item, array_slice($todo, 5)); ?></ol></details><?php endif; ?><?php endif; ?></section>
+  <?php $f = [['Оставили заявку', count($cur)], ['Поговорили', $at(1)], ['Договорились', $at(2)], ['Начали делать', $at(3)], ['Сдали сайт', $at(4)]];
+    echo panel(4, 'Путь заявки', $cur ? meters(array_map(fn($x) => [$x[0], $x[1], pct($x[1], count($cur)), $x[1]], $f)) : '', $wait !== '' ? "Обычно отвечаем через $wait" : '');
     $r = [];
-    foreach ($f as $i => [$n, $v]) $r[] = [$n, $v, $i ? pct($v, $f[$i - 1][1]) : ''];
-    echo meters($r); ?><p class="col__s">Процент считается от предыдущего шага.</p></section>
-</div>
-<div class="grid">
-  <section><h2>Какой источник продаёт</h2><?php if ($src): ?><table><thead><tr><th scope="col">Источник</th><th scope="col">Заявки</th><th scope="col">Продажи</th><th scope="col">Деньги</th></tr></thead><tbody><?php foreach ($src as $k => [$a, $b, $c]): ?><tr><th scope="row"><a href="<?= link_to(['p' => 'leads', 'src' => $k]) ?>"><?= h((string) $k) ?></a></th><td><?= $a ?></td><td><?= $b ?></td><td><?= sum($c) ?: '0' ?></td></tr><?php endforeach; ?></tbody></table><?php else: ?><p class="empty">Заявок за этот период нет.</p><?php endif; ?></section>
-  <section><h2>Деньги по месяцам</h2><?php $r = []; foreach ($months as $k => $v) $r[] = [$MN[(int) substr($k, 5)], $v, '']; echo meters($r); ?></section>
-  <div><section><h2>Почему отказываются</h2><?= $why ? $rows($why) : '<p class="empty">Отказов нет.</p>' ?></section><?php if ($need): ?><section><h2>Что просят</h2><?= $rows($need) ?></section><?php endif; ?><?php if ($biz): ?><section><h2>Какой бизнес</h2><?= $rows($biz) ?></section><?php endif; ?></div>
+    foreach (array_slice($src, 0, 5, true) as $k => [$a, , $c]) $r[] = [$k, $a, $c ? short($c) : '', $a, link_to(['p' => 'leads', 'src' => $k])];
+    echo panel(4, 'Откуда заявки', meters($r), $r ? 'Справа деньги, которые принёс источник' : '');
+    echo panel(4, 'Деньги по месяцам', chart(array_values($months), '', 'Получено', 'short'));
+    echo panel(4, 'Что просят', $rows($need)), panel(4, 'Какой бизнес', $rows($biz)), panel(4, 'Почему отказываются', $rows($why)); ?>
 </div>

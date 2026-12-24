@@ -60,12 +60,59 @@ function seg(array $of, int $on, array $q): string { $s = ''; foreach ($of as $k
 function get(string $k): string { $v = $_GET[$k] ?? ''; return is_string($v) ? mb_substr(trim($v), 0, 100) : ''; }
 function pct(int $a, int $b): string { return $b ? str_replace('.', ',', (string) round($a * 100 / $b, 1)) . '%' : ''; }
 function from(array $l): string { return $l['from'] ?: Visits::source($l['src']); }
-/** Rows of [label, number, note] as horizontal bars. */
+/** 599000 => 599 тыс, for axes and short notes. */
+function short(int $n): string { return $n >= 1_000_000 ? str_replace('.', ',', (string) round($n / 1e6, 1)) . "\u{A0}млн" : ($n >= 1000 ? round($n / 1000) . "\u{A0}тыс" : (string) $n); }
+/** One block of the 12-column grid; blocks in a row always have the same height. */
+function panel(int $span, string $title, string $body, string $note = ''): string {
+    return "<section class=\"p s$span\"><h2>$title</h2>" . ($body ?: '<p class="none">Пока нет данных</p>') . ($note !== '' ? "<p class=\"note\">$note</p>" : '') . '</section>';
+}
+/** Four headline numbers: [name, value, explanation]. */
+function stats(array $of): string {
+    $s = '';
+    foreach ($of as [$n, $v, $x]) $s .= "<div class=\"p s3 stat\"><dt>$n</dt><dd>$v</dd><dd class=\"note\">$x</dd></div>";
+    return "<dl class=\"g\">$s</dl>";
+}
+/** Rows of [label, number, note, how much of it is lime, link] as horizontal bars. Lime always means an order or money. */
 function meters(array $rows): string {
     $max = max(1, ...array_map(fn($r) => $r[1], $rows ?: [[0, 0]]));
     $s = '';
-    foreach ($rows as [$l, $n, $x]) $s .= '<li><span>' . h($l) . '</span><i><i style="width:' . round($n * 100 / $max, 1) . '%"></i></i><b>' . ($n > 9999 ? sum($n) : $n) . '</b><small>' . h($x) . '</small></li>';
-    return '<ol class="meters">' . $s . '</ol>';
+    foreach ($rows as $r) {
+        [$l, $n, $x, $hit, $url] = $r + [2 => '', 3 => 0, 4 => ''];
+        $s .= '<li><span>' . ($url !== '' ? "<a href=\"$url\">" . h((string) $l) . '</a>' : h((string) $l)) . '</span><i><i style="width:' . round($n * 100 / $max, 1) . '%"><u style="width:' . ($n ? round($hit * 100 / $n, 1) : 0) . "%\"></u></i></i><b>$n</b><small>" . h($x) . '</small></li>';
+    }
+    return $rows ? "<ol class=\"meters\">$s</ol>" : '';
+}
+/** A round top for an axis, with a whole number in its middle: 7 => 8, 130 => 200. */
+function axis_top(int $m): int {
+    $m = max(2, $m);
+    $p = 10 ** (int) floor(log10($m));
+    foreach ([1, 2, 4, 6, 8, 10] as $k) if ($k * $p >= $m && $k * $p % 2 === 0) return $k * $p;
+    return 10 * $p;
+}
+/** Columns from [label, all, lime part]; $all or $hit is '' when the chart has one series. */
+function chart(array $rows, string $all, string $hit, string $fmt = 'strval'): string {
+    if (!array_filter($rows, fn($r) => $r[1] || $r[2])) return '';
+    $top = axis_top(max(array_map(fn($r) => max($r[1], $r[2]), $rows)));
+    $step = (int) ceil(count($rows) / 10);
+    $s = '';
+    foreach ($rows as $i => [$l, $a, $b]) {
+        $tip = implode('', array_map(fn($x) => '<span>' . ($x[0] === $hit ? '<i class="k"></i>' : '<i></i>') . "$x[0] <b>" . $fmt($x[1]) . '</b></span>', array_filter([[$all, $a], [$hit, $b]], fn($x) => $x[0] !== '')));
+        $s .= '<li' . ($i >= count($rows) / 2 ? ' class="r"' : '') . '><i style="height:' . round(max($a, $b) * 100 / $top, 1) . '%"><u style="height:' . (max($a, $b) ? round($b * 100 / max($a, $b), 1) : 0) . '%"></u></i>' . ($i % $step ? '' : '<small' . (count($rows) > 6 && $i / $step % 3 ? ' class="x"' : '') . ">$l</small>") . "<em><strong>$l</strong>$tip</em></li>";
+    }
+    return ($all !== '' && $hit !== '' ? "<p class=\"key\"><i></i>$all<i class=\"k\"></i>$hit</p>" : '') . '<div class="chart"><div>' . implode('', array_map(fn($v) => '<span>' . $fmt($v) . '</span>', [$top, intdiv($top, 2), 0])) . "</div><ol>$s</ol></div>";
+}
+/** Empty chart slots of a period, key => label: hours for one day, days otherwise. */
+function slots(int $days): array {
+    if ($days === 1) return array_combine(array_map(fn($h) => sprintf('%02d', $h), range(0, 23)), array_map(fn($h) => "$h:00", range(0, 23)));
+    $o = [];
+    for ($i = ($days ?: 90) - 1; $i >= 0; $i--) $o[date('Y-m-d', $t = strtotime("-$i days"))] = date('j ', $t) . mb_substr(MONTHS[(int) date('n', $t)], 0, 3);
+    return $o;
+}
+/** Puts [time, amount] pairs into the slots of a period. */
+function spread(int $days, array $all, array $hit): array {
+    $r = array_map(fn($l) => [$l, 0, 0], slots($days));
+    foreach ([1 => $all, 2 => $hit] as $n => $list) foreach ($list as [$t, $v]) if (isset($r[$k = date($days === 1 ? 'H' : 'Y-m-d', $t)])) $r[$k][$n] += $v;
+    return array_values($r);
 }
 
 $in = $A->loggedIn();

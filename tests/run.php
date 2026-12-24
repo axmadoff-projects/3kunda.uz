@@ -136,6 +136,9 @@ file_put_contents("$tmp/crm/leads.json", '{broken');
 try { $C->change($id, []); $kept = false; } catch (JsonException) { $kept = file_get_contents("$tmp/crm/leads.json") === '{broken'; }
 check($kept, 'crm: a broken file is never overwritten');
 exec('rm -rf ' . escapeshellarg($tmp));
+preg_match('~^function axis_top.*?^}~ms', file_get_contents(__DIR__ . '/../app/admin.php'), $m);
+eval($m[0]);
+check(array_map('axis_top', [0, 1, 7, 10, 96, 130, 599000]) === [2, 2, 8, 10, 100, 200, 600000], 'admin: chart axes end on round numbers');
 $html = implode("\n", render('/admin/', false));
 check(str_contains($html, 'Вход в админ-панель') && !str_contains($html, 'js-board'), 'admin: closed without a password');
 check(str_contains(implode("\n", render('/admin/', false, ['a' => 'delete', 'id' => 'x'])), 'Вход в админ-панель'), 'admin: actions need sign-in');

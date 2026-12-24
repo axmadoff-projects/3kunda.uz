@@ -22,7 +22,7 @@ foreach ($show as $id => $l) $by[$l['stage']][$id] = $l;
   <section class="col" data-s="<?= $s ?>"><h2><?= $n ?> <span><?= count($by[$s]) ?></span></h2><p class="col__s"><?= sum($total) ?></p>
   <?php foreach (array_slice($by[$s], 0, 60, true) as $id => $l): ?>
     <a class="card" href="/admin/?p=lead&amp;id=<?= $id ?>" draggable="true" data-id="<?= $id ?>"><b><?= h($l['name'] ?: 'Без имени') ?></b><span><?= h($l['phone']) ?></span>
-      <?php if ($l['note'] !== ''): ?><p><?= h(mb_strimwidth($l['note'], 0, 90, '…')) ?></p><?php endif; ?>
+      <?php if ($l['note'] !== ''): ?><p class="one"><?= h($l['note']) ?></p><?php endif; ?>
       <?php if ($s === 'work' && $l['start'] !== ''): ?><?= d3($l['start']) ?><?php endif; ?>
       <?php if ($l['next'] && $s !== 'done'): ?><p<?= $l['next'] < time() ? ' class="hot"' : '' ?>><?= h(($l['todo'] ?: 'Связаться') . ' ' . when($l['next'])) ?></p><?php endif; ?>
       <?php if ($s === 'done' && $l['sum'] > Crm::paid($l)): ?><p class="hot">Долг <?= sum($l['sum'] - Crm::paid($l)) ?></p><?php endif; ?>
