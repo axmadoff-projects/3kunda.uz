@@ -87,23 +87,4 @@ for ($i = 0; $i < 5; $i++) $L->allow('198.51.100.1');
 check(!$L->allow('198.51.100.1'), 'lead: rate limit');
 exec('rm -rf ' . escapeshellarg($tmp));
 
-
-// /api-doc/: own PIN 1515, data file stays out of git
-function apiRender(string $path, ?string $cookie, array $post = []): array {
-    $code = '$_SERVER["REQUEST_URI"]=' . var_export($path, true) . '; $_SERVER["REMOTE_ADDR"]="203.0.113.10";' . ($cookie ? '$_COOKIE["ax_api"]=' . var_export($cookie, true) . ';' : '')
-        . ($post ? '$_SERVER["REQUEST_METHOD"]="POST"; $_POST=' . var_export($post, true) . ';' : '') . 'ob_start(); register_shutdown_function(function () { $o=ob_get_clean(); echo http_response_code() ?: 200, "\n", $o; }); require ' . var_export(__DIR__ . '/../index.php', true) . ';';
-    [$st, $body] = explode("\n", (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' 2>&1'), 2) + [1 => ''];
-    return [(int) $st, $body];
-}
-$cfg = require __DIR__ . '/../app/config.php';
-$apiCk = hash_hmac('sha256', 'axmadoff-apidoc', $cfg['apidoc_pin']);
-check(str_contains(apiRender('/api-doc/', null)[1], 'name="pin"'), 'api-doc: PIN form without cookie');
-check(apiRender('/api-doc/spec.json', null)[0] === 403, 'api-doc: data closed without cookie');
-check(str_contains(apiRender('/api-doc/', null, ['pin' => '1212'])[1], 'is-err'), 'api-doc: site PIN does not open it');
-check(str_contains(apiRender('/api-doc/', $apiCk)[1], 'apidoc.js') && !str_contains(apiRender('/api-doc/', $apiCk)[1], 'name="pin"'), 'api-doc: viewer with cookie');
-check(hash('sha256', '1515') === $cfg['apidoc_pin'], 'api-doc: PIN 1515');
-check(trim((string) shell_exec('git -C ' . escapeshellarg(__DIR__ . '/..') . ' ls-files storage/apidoc')) === '', 'api-doc: spec not tracked in git');
-@unlink(__DIR__ . '/../storage/gate/api-' . hash('sha256', '203.0.113.10') . '.json');
-check(apiRender('/api-doc/upload', null)[0] === 403, 'api-doc: upload closed without cookie');
-
 exit($fail ? 1 : 0);

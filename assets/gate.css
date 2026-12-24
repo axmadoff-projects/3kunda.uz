@@ -1,4 +1,4 @@
-/* PIN curtain of the site and of /api-doc/. */
+/* PIN curtain of the site. */
 @font-face{font-family:Madefor;font-weight:400 800;font-display:swap;src:url(/assets/fonts/madefor-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+02BB-02BC,U+2000-206F}
 @font-face{font-family:Madefor;font-weight:400 800;font-display:swap;src:url(/assets/fonts/madefor-cyrillic.woff2) format("woff2");unicode-range:U+0400-045F}
 *{box-sizing:border-box}
