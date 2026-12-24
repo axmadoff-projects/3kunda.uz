@@ -9,7 +9,7 @@ $get = function (string $p) use ($c, $cookie): array {
     $body = (string) curl_exec($ch);
     return [curl_getinfo($ch, CURLINFO_RESPONSE_CODE), $body];
 };
-foreach (['/', '/ru/', '/about/', '/ru/ishlar/arzonbek/'] as $p) {
+foreach (['/', '/ru/', '/about/', '/ru/ishlar/arzonbek/', '/sayt-yaratish/', '/ru/sayt-narxi/'] as $p) {
     [$st, $html] = $get($p);
     $ok = $st === 200 && str_contains($html, '<link rel="canonical" href="' . $c['url'] . $p . '">');
     echo $ok ? 'ok   ' : 'FAIL ', "$p $st\n";

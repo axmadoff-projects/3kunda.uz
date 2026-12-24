@@ -115,6 +115,7 @@ function page_foot(): void {
     <div class="ft__top"><h2><?= strtr(h($t['ft_h']), ['{date}' => '<span>' . h($days[2]) . '</span>']) ?></h2><?= btn(page_url($lang, '') . '#brif', $t['cta']) ?></div>
     <ol class="ft__d"><?php foreach ($days as $k => $d): ?><li><b><?= h($d) ?></b><span><?= h($t['ft_days'][$k]) ?></span></li><?php endforeach; ?></ol>
     <div class="ft__in">
+      <nav aria-label="<?= h($t['sv_nav']) ?>"><h3><?= h($t['sv_nav']) ?></h3><?php foreach (require __DIR__ . '/services.php' as $k => $s): ?><a href="<?= page_url($lang, "$k/") ?>"><?= h($s[$lang]['name']) ?></a><?php endforeach; ?></nav>
       <nav aria-label="<?= h($t['ft_nav']) ?>"><h3><?= h($t['ft_nav']) ?></h3><?php foreach (array_slice($t['nav'], 0, 6, true) as $id => $label): ?><a href="<?= page_url($lang, '') ?>#<?= $id ?>"><?= h($label) ?></a><?php endforeach; ?></nav>
       <nav aria-label="<?= h($t['wk_h']) ?>"><h3><?= h($t['wk_h']) ?></h3><?php foreach (require __DIR__ . '/works.php' as $k => $w): ?><a href="<?= !empty($w['case']) ? page_url($lang, "ishlar/$k/") : h($w['link'][$lang]) . '" target="_blank" rel="noopener' ?>"><?= h(str_replace('{l}', $lang, $w['name'])) ?></a><?php endforeach; ?></nav>
       <div class="ft__ct"><h3><?= h($t['ft_ct']) ?></h3><?= contacts() ?><a href="<?= page_url($lang, 'about/') ?>"><?= h($t['about']) ?></a><a href="<?= page_url($lang, 'privacy/') ?>"><?= h($t['privacy']) ?></a></div>

@@ -6,6 +6,11 @@
 - [Home (Russian)](https://3kunda.uz/ru/)
 - [About](https://3kunda.uz/about/)
 
+## Services
+- [Website development](https://3kunda.uz/ru/sayt-yaratish/): promo websites in 3 days, 599 000 UZS.
+- [Website prices in Tashkent](https://3kunda.uz/ru/sayt-narxi/): market price table and what the price depends on.
+- [Online stores](https://3kunda.uz/ru/internet-dokon/), [Telegram bots](https://3kunda.uz/ru/telegram-bot/), [CRM systems](https://3kunda.uz/ru/crm-tizim/), [mobile apps](https://3kunda.uz/ru/mobil-ilova/): priced per task.
+
 ## Works
 - [kurstoday.uz](https://kurstoday.uz/): bank currency rates comparison, Telegram channel autoposting, support chat.
 - [arzonbek.uz](https://arzonbek.uz/): electronics price comparison across 8 stores, with a Telegram bot.

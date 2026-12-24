@@ -115,7 +115,7 @@ $works = require __DIR__ . '/works.php';
 <section class="sv over" id="xizmatlar">
   <div class="wrap">
     <header class="sh"><h2><?= h($t['sv_h']) ?></h2><p><?= h($t['sv_p']) ?></p></header>
-    <?php foreach ($t['services'] as [$n, $x, $more]): ?><details class="sv__r"><summary><span><?= h($n) ?></span><small><?= h($x) ?></small><i aria-hidden="true"></i></summary><p><?= h($more) ?></p></details><?php endforeach; ?>
+    <?php $sk = ['internet-dokon', 'crm-tizim', 'telegram-bot', 'mobil-ilova']; foreach ($t['services'] as $i => [$n, $x, $more]): ?><details class="sv__r"><summary><span><?= h($n) ?></span><small><?= h($x) ?></small><i aria-hidden="true"></i></summary><p><?= h($more) ?><?php if (isset($sk[$i])): ?> <a class="ln" href="<?= page_url($lang, "$sk[$i]/") ?>" aria-label="<?= h($t['sv_more'] . ': ' . $n) ?>"><?= h($t['sv_more']) ?></a><?php endif; ?></p></details><?php endforeach; ?>
   </div>
 </section>
 

@@ -17,7 +17,10 @@ function render(string $path, bool $in = true, array $post = []): array {
     return [(int) $status, $html];
 }
 
-foreach (['/' => 'uz', '/ru/' => 'ru', '/ishlar/kurstoday/' => 'uz', '/ru/ishlar/kurstoday/' => 'ru', '/ishlar/arzonbek/' => 'uz', '/ru/ishlar/arzonbek/' => 'ru', '/about/' => 'uz', '/ru/about/' => 'ru', '/privacy/' => 'uz', '/ru/privacy/' => 'ru'] as $p => $lang) {
+$svc = require __DIR__ . '/../app/services.php';
+$svp = [];
+foreach (array_keys($svc) as $k) $svp += ["/$k/" => 'uz', "/ru/$k/" => 'ru'];
+foreach (['/' => 'uz', '/ru/' => 'ru', '/ishlar/kurstoday/' => 'uz', '/ru/ishlar/kurstoday/' => 'ru', '/ishlar/arzonbek/' => 'uz', '/ru/ishlar/arzonbek/' => 'ru', '/about/' => 'uz', '/ru/about/' => 'ru', '/privacy/' => 'uz', '/ru/privacy/' => 'ru'] + $svp as $p => $lang) {
     [$st, $html] = render($p);
     check($st === 200, "$p: 200");
     check(str_contains($html, "<html lang=\"$lang\" class=\"no-js\" data-theme=\"dark\">"), "$p: lang $lang");
@@ -38,7 +41,7 @@ foreach (['/nope/', '/ru/nope/', '/about/x/', '/app/', '/ru/ru/', '/ishlar/', '/
 check(str_contains(render('/ru/nope/')[1], 'Страница не найдена'), '404 in Russian under /ru/');
 
 $sm = render('/sitemap.xml')[1];
-check(substr_count($sm, '<loc>') === 10 && simplexml_load_string($sm) !== false, 'sitemap: 10 valid URLs');
+check(substr_count($sm, '<loc>') === 22 && simplexml_load_string($sm) !== false, 'sitemap: 22 valid URLs');
 
 [$st, $html] = render('/', false);
 check(str_contains($html, 'name="pin"') && str_contains($html, 'noindex') && !str_contains($html, 'class="work'), 'gate: PIN form instead of the site');
@@ -56,6 +59,19 @@ preg_match_all('~class="js-wt" data-i="(\d)"~', $home, $m);
 check($m[1] === ['0', '1', '2', '3', '4', '5'] && strpos($home, '@arzonbek_uzbot') > strpos($home, 'KursToday informer'), 'home: works grouped by site, a tab for each');
 check(substr_count($home, '-uz.webp') >= 9 && substr_count($home, '<li') >= 6 && substr_count($home, 'sv__r') === 5, 'home: six steps with pictures, five services');
 $all = $home . render('/ru/')[1];
+$desc = [];
+foreach ($svp as $p => $l) {
+    $s = render($p)[1];
+    preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $s, $m);
+    $g = json_decode($m[1] ?? '', true)['@graph'] ?? [];
+    preg_match('~name="description" content="([^"]*)"~', $s, $m);
+    $desc[] = $d = html_entity_decode($m[1] ?? '');
+    check(array_column($g, '@type') === ['Service', 'BreadcrumbList', 'FAQPage'] && substr_count($s, '<h1') === 1 && !preg_match('~\{(price|days|years)\}~', $s) && mb_strlen($d) <= 170, "$p: one h1, JSON-LD, filled, description " . mb_strlen($d));
+    check($l === 'ru' || !preg_match('~kalit|[а-яё]~iu', strip_tags(explode('</main>', explode('<main', $s)[1])[0])), "$p: clean Uzbek");
+    check(str_contains($all, 'href="' . $p . '"'), "$p: linked from home");
+    check(isset($g[0]['offers']) === str_contains($p, 'sayt-yaratish'), "$p: Offer only where the price is known");
+}
+check(count(array_unique($desc)) === count($svp), 'services: descriptions differ');
 foreach (['kurstoday', 'arzonbek'] as $c) { $all .= $s = render("/ru/ishlar/$c/")[1]; check(substr_count($s, 'data-y=') >= 3 && str_contains($s, 'BreadcrumbList') && substr_count($s, '<h1') === 1, "story $c: walk, one h1, JSON-LD"); }
 preg_match_all('#/assets/[\w./-]+#', $all, $m);
 $lost = array_filter(array_unique($m[0]), fn($f) => !is_file(__DIR__ . '/..' . $f));
