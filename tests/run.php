@@ -125,6 +125,13 @@ $l = $C->leads()[$id];
 check($l['stage'] === 'work' && $l['start'] === date('Y-m-d') && $l['pinged'] === 0 && array_column($l['hist'], 'k') === ['made', 'stage', 'call'], 'crm: stage starts the three days, history kept, a new reminder rings again');
 check(count(Crm::calls($C->leads())) === 1 && !$C->change('nope', []), 'crm: calls listed, missing lead reported');
 check([Crm::day(date('Y-m-d')), Crm::day(date('Y-m-d', strtotime('-2 days'))), Crm::day(date('Y-m-d', strtotime('-9 days')))] === [1, 3, 4], 'crm: day 1, day 3, late');
+$C->change($id, ['pays' => [['id' => 'p1', 't' => time(), 'sum' => 200000, 'how' => 'card']], 'sum' => 599000], ['k' => 'pay', 'pid' => 'p1', 'text' => 'x']);
+$C->change($id, ['stage' => 'done']);
+$l = $C->leads()[$id];
+check(Crm::paid($l) === 200000 && $l['until'] === date('Y-m-d', strtotime('+1 year')) && Crm::reached(['stage' => 'lost'] + $l) === 4 && Crm::answered($l) === 0, 'crm: paid sum, a year included, reached stage survives a refusal');
+check(array_column(Crm::todo($C->leads()), 1) === ['Получить оплату'], 'crm: a debt is on the to-do list');
+$n = array_search('pay', array_column($l['hist'], 'k'));
+check(!$C->forget($id, $n, 1) && $C->forget($id, $n, $l['hist'][$n]['t']) && Crm::paid($C->leads()[$id]) === 0, 'crm: a deleted payment leaves the sum, a stale click deletes nothing');
 file_put_contents("$tmp/crm/leads.json", '{broken');
 try { $C->change($id, []); $kept = false; } catch (JsonException) { $kept = file_get_contents("$tmp/crm/leads.json") === '{broken'; }
 check($kept, 'crm: a broken file is never overwritten');

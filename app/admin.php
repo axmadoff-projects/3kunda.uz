@@ -51,6 +51,23 @@ function call_fields(): string {
       <p>Включите громкую связь и держите телефон у микрофона. Предупредите собеседника о записи. Файл до ' . intdiv($max, 1048576) . ' МБ.</p></div>';
 }
 
+const PERIODS = [1 => 'Сегодня', 7 => '7 дней', 30 => '30 дней', 90 => '90 дней'];
+/** Chosen period in days, 0 = all time. */
+function period(array $of = PERIODS, int $def = 30): int { $d = $_GET['d'] ?? ''; return is_string($d) && ctype_digit($d) && isset($of[(int) $d]) ? (int) $d : $def; }
+function since(int $days): int { return $days ? (int) strtotime('-' . ($days - 1) . ' days midnight') : 0; }
+function link_to(array $q): string { return '/admin/?' . h(http_build_query(array_filter($q, fn($v) => $v !== '' && $v !== null))); }
+function seg(array $of, int $on, array $q): string { $s = ''; foreach ($of as $k => $l) $s .= '<a href="' . link_to(['d' => $k] + $q) . '"' . ($k === $on ? ' aria-current="true"' : '') . ">$l</a>"; return '<nav class="seg" aria-label="Период">' . $s . '</nav>'; }
+function get(string $k): string { $v = $_GET[$k] ?? ''; return is_string($v) ? mb_substr(trim($v), 0, 100) : ''; }
+function pct(int $a, int $b): string { return $b ? str_replace('.', ',', (string) round($a * 100 / $b, 1)) . '%' : ''; }
+function from(array $l): string { return $l['from'] ?: Visits::source($l['src']); }
+/** Rows of [label, number, note] as horizontal bars. */
+function meters(array $rows): string {
+    $max = max(1, ...array_map(fn($r) => $r[1], $rows ?: [[0, 0]]));
+    $s = '';
+    foreach ($rows as [$l, $n, $x]) $s .= '<li><span>' . h($l) . '</span><i><i style="width:' . round($n * 100 / $max, 1) . '%"></i></i><b>' . ($n > 9999 ? sum($n) : $n) . '</b><small>' . h($x) . '</small></li>';
+    return '<ol class="meters">' . $s . '</ol>';
+}
+
 $in = $A->loggedIn();
 $err = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -58,7 +75,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) { flash('Файл слишком большой, сервер его не принял', true); go('p=calls'); }
     if ($a === 'login') {
         $r = $A->checkCsrf($_POST['csrf'] ?? null) ? $A->login((string) ($_POST['password'] ?? ''), (string) ($_SERVER['REMOTE_ADDR'] ?? '')) : 'Страница устарела, введите пароль ещё раз.';
-        if ($r === true) go();
+        if ($r === true) {
+            $C->update('logins', function (&$d) { array_unshift($d, ['t' => time(), 'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 'ua' => mb_scrub(substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300))]); $d = array_slice($d, 0, 30); });
+            go();
+        }
         $err = $r;
     } elseif (!$in || !$A->checkCsrf($_POST['csrf'] ?? null)) {
         http_response_code(403);
@@ -69,12 +89,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 }
 if ($in && is_string($_GET['rec'] ?? null)) { require __DIR__ . '/admin/recording.php'; exit; }
 
-const PAGES_A = ['leads' => 'Заявки', 'visits' => 'Посещения', 'calls' => 'Звонки', 'ads' => 'Реклама', 'settings' => 'Настройки'];
-$p = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'leads';
-if (!isset(PAGES_A[$p]) && $p !== 'lead') $p = 'leads';
+const PAGES_A = ['home' => 'Сводка', 'leads' => 'Заявки', 'clients' => 'Клиенты', 'visits' => 'Посещения', 'calls' => 'Звонки', 'ads' => 'Реклама', 'settings' => 'Настройки'];
+$p = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'home';
+if (!isset(PAGES_A[$p]) && $p !== 'lead') $p = 'home';
 $leads = $in ? $C->leads() : [];
 $fresh = count(array_filter($leads, fn($l) => $l['stage'] === 'new'));
+if ($in && isset($_GET['fresh'])) { header('Content-Type: application/json'); echo json_encode(['n' => $fresh, 'last' => (string) (array_key_first($leads) ?? '')]); exit; }
 if ($in && ($_GET['csv'] ?? '') === '1') { require __DIR__ . '/admin/csv.php'; exit; }
+if ($in) ob_start(); // the visits page may answer with a file instead of a page
 ?><!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
@@ -92,7 +114,7 @@ if ($in && ($_GET['csv'] ?? '') === '1') { require __DIR__ . '/admin/csv.php'; e
   <?php if (!$A->hasPassword()): ?><p>Пароль ещё не задан. На сервере, в папке сайта, выполните команду и придумайте пароль:</p><code>php8.3 cron/admin-password.php</code>
   <?php else: ?><?= csrf() ?><input type="hidden" name="a" value="login"><label>Пароль<input type="password" name="password" autocomplete="current-password" required autofocus></label><?php if ($err): ?><p class="bad" role="alert"><?= h($err) ?></p><?php endif; ?><button class="b lime">Войти</button><?php endif; ?></form></main>
 <?php else: ?>
-<nav class="nav" aria-label="Разделы"><a class="logo" href="/admin/"><img src="/favicon.svg" alt="3" width="30" height="30">kunda</a>
+<nav class="nav js-fresh" data-last="<?= h((string) (array_key_first($leads) ?? '')) ?>" aria-label="Разделы"><a class="logo" href="/admin/"><img src="/favicon.svg" alt="3" width="30" height="30">kunda</a>
   <?php foreach (PAGES_A as $k => $l): ?><a href="/admin/?p=<?= $k ?>"<?= $k === $p || ($k === 'leads' && $p === 'lead') ? ' aria-current="page"' : '' ?>><?= $l ?><?php if ($k === 'leads' && $fresh): ?><b><?= $fresh ?></b><?php endif; ?></a><?php endforeach; ?>
   <div class="nav__b"><a href="/ru/" target="_blank" rel="noopener">Открыть сайт</a><button type="button" class="js-theme">Сменить тему</button><form method="post"><?= csrf() ?><button name="a" value="logout">Выйти</button></form></div></nav>
 <main class="main">

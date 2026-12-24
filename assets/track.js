@@ -1,9 +1,9 @@
 // Visit log for the admin panel (api/track.php), where the visitor came from (goes with the order), and the ad counters switched on in /admin/.
 (function () {
   if (/bot|headless/i.test(navigator.userAgent) && !window.k3test) return;
-  var S = {}, sid = Math.random().toString(36).slice(2, 12), n = 1, q = [], timer, deep = 0, d = document, src;
+  var S = {}, sid = Math.random().toString(36).slice(2, 12), n = 1, q = [], timer, deep = 0, d = document, src, who;
   try {
-    S = localStorage;
+    S = localStorage; who = S.k3v = S.k3v || sid;
     if (sessionStorage.k3s) { sid = sessionStorage.k3s; n = +S.k3n || 1; } else { sessionStorage.k3s = sid; n = S.k3n = (+S.k3n || 0) + 1; }
   } catch (e) { S = {}; }
   var host = ''; try { host = new URL(d.referrer).host; } catch (e) {}
@@ -13,7 +13,7 @@
   if (!src || Date.now() - src.t > 2592e6 || r || /(^|&)(utm_|gclid|yclid|fbclid|ttclid)/.test(u)) { src = { u: u, r: r, p: location.pathname, t: Date.now() }; try { S.k3src = JSON.stringify(src); } catch (e) {} }
   window.k3src = { sid: sid, u: src.u, r: src.r, p: src.p };
 
-  function send(o) { o.s = sid; o.e = q.splice(0, 40); try { navigator.sendBeacon('/api/track.php', new Blob([JSON.stringify(o)], { type: 'application/json' })); } catch (e) {} }
+  function send(o) { o.s = sid; o.v = who; o.e = q.splice(0, 40); try { navigator.sendBeacon('/api/track.php', new Blob([JSON.stringify(o)], { type: 'application/json' })); } catch (e) {} }
   function ev(x) { q.push(x.replace(/[^A-Za-z0-9@._/:-]/g, '').slice(0, 70)); clearTimeout(timer); timer = setTimeout(send, 3000, {}); }
   send({ p: location.pathname, u: u, r: r, n: n, sc: screen.width + 'x' + screen.height });
   addEventListener('scroll', function () { deep = Math.max(deep, (scrollY + innerHeight) / d.documentElement.scrollHeight); }, { passive: true });
@@ -29,6 +29,10 @@
     else if (a.matches('.js-theme')) ev('theme');
     else if (a.matches('.sm__go')) ev('sample');
   }, true);
+
+  // Which blocks were really seen, and the last step of the order form: the phone field.
+  if (window.IntersectionObserver) { var io = new IntersectionObserver(function (l) { l.forEach(function (x) { if (x.isIntersecting) { io.unobserve(x.target); ev('see:' + x.target.id); } }); }, { rootMargin: '-45% 0px -45% 0px' }); d.querySelectorAll('main section[id],#etaplar').forEach(function (x) { io.observe(x); }); }
+  var tel = d.querySelector('.js-quiz [name=phone]'); if (tel) tel.addEventListener('focus', function () { ev('quiz:phone'); }, { once: true });
 
   // Counters load after the page is ready, so they never slow the first screen.
   var c = {}; try { c = JSON.parse(d.getElementById('k3-ads').textContent); } catch (e) {}

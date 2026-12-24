@@ -13,6 +13,7 @@
     if (c('js-del') && !confirm(b.dataset.q)) e.preventDefault();
     if (c('js-copy')) navigator.clipboard.writeText(b.dataset.v).then(function () { var t = b.textContent; b.textContent = 'Скопировано'; setTimeout(function () { b.textContent = t; }, 1500); }, function () { prompt('Скопируйте ссылку', b.dataset.v); });
   });
+  d.addEventListener('submit', function (e) { if (e.target.matches('.js-site') && e.target.dataset.open === '0' && e.target.elements.open.checked && !confirm('Открыть сайт для всех, Google и Яндекса?')) e.preventDefault(); });
   d.addEventListener('submit', function (e) { if (e.target.matches('.js-sure') && !confirm(e.target.dataset.q)) e.preventDefault(); });
 
   d.addEventListener('DOMContentLoaded', function () {
@@ -34,6 +35,42 @@
         fetch('/admin/', { method: 'POST', body: f }).then(function (r) { if (r.status !== 204) throw 0; location.reload(); }).catch(function () { alert('Этап не сохранился. Обновите страницу и попробуйте ещё раз.'); });
       });
     }
+
+    d.querySelectorAll('.js-auto').forEach(function (f) { f.addEventListener('change', function () { f.requestSubmit(); }); });
+    d.querySelectorAll('.js-plan').forEach(function (f) {
+      f.addEventListener('change', function (e) {
+        var b = new FormData(f); b.append('js', '1');
+        fetch('/admin/', { method: 'POST', body: b }).then(function (r) { if (r.status !== 204) throw 0; }).catch(function () { e.target.checked = !e.target.checked; alert('Отметка не сохранилась. Обновите страницу и попробуйте ещё раз.'); });
+      });
+    });
+
+    var m = d.querySelector('.js-msg');
+    if (m) {
+      var t = m.querySelector('.js-t'), l = m.querySelector('.js-l'), x = m.querySelector('.js-x');
+      var fill = function () { x.value = t.selectedOptions[0].getAttribute('data-' + l.value).replace(/,\s*(?=[!,])|^,\s*/g, ''); };
+      t.onchange = l.onchange = fill; fill();
+      m.querySelectorAll('[data-to]').forEach(function (b) {
+        b.onclick = function () {
+          var to = b.dataset.to, s = encodeURIComponent(x.value);
+          if (to === 'copy') navigator.clipboard.writeText(x.value).then(function () { b.textContent = 'Скопировано'; });
+          else window.open(to === 'wa' ? 'https://wa.me/' + m.dataset.phone + '?text=' + s : 'https://t.me/+' + m.dataset.phone + '?text=' + s, '_blank', 'noopener');
+          var f = new FormData(); f.append('csrf', m.dataset.csrf); f.append('a', 'msg'); f.append('id', m.dataset.id); f.append('text', t.selectedOptions[0].textContent + { tg: ', Telegram', wa: ', WhatsApp', copy: ', скопировано' }[to]);
+          fetch('/admin/', { method: 'POST', body: f });
+        };
+      });
+    }
+
+    var cur = d.querySelector('.nav [aria-current]'); if (cur && innerWidth <= 760) cur.parentNode.scrollLeft = cur.offsetLeft - 90;
+    // A new order while the panel is open: the title and a line on top say so.
+    var nav = d.querySelector('.js-fresh');
+    if (nav) setInterval(function () {
+      fetch('/admin/?fresh=1').then(function (r) { return r.json(); }).then(function (j) {
+        if (j.last === nav.dataset.last || !j.n) return;
+        nav.dataset.last = j.last; d.title = '(' + j.n + ') Новая заявка';
+        var a = d.createElement('a'); a.className = 'flash'; a.href = '/admin/?p=lead&id=' + encodeURIComponent(j.last); a.textContent = 'Пришла новая заявка, открыть';
+        d.querySelector('.main').prepend(a);
+      }).catch(function () {});
+    }, 60000);
 
     d.querySelectorAll('.js-rec').forEach(function (box) {
       var go = box.querySelector('.js-rec-go'), text = go.querySelector('span'), file = box.querySelector('input'), play = box.querySelector('audio'), rec = null, tick;

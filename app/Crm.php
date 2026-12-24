@@ -6,11 +6,15 @@ declare(strict_types=1);
  * shortcut: the whole lead list is one file, move to a database past ~5 000 leads.
  */
 final class Crm {
-    const STAGES = ['new' => 'Новая', 'talk' => 'Общаемся', 'deal' => 'Договорились', 'work' => 'Делаем', 'done' => 'Сдано и оплачено', 'lost' => 'Отказ'];
+    const STAGES = ['new' => 'Новая', 'talk' => 'Общаемся', 'deal' => 'Договорились', 'work' => 'Делаем', 'done' => 'Сдано', 'lost' => 'Отказ'];
     const RESULTS = ['ok' => 'Поговорили', 'no' => 'Не ответил', 'later' => 'Просит перезвонить', 'bad' => 'Номер не работает'];
     const PLATFORMS = ['google' => 'Google', 'instagram' => 'Instagram и Facebook', 'yandex' => 'Яндекс Директ', 'telegram' => 'Telegram Ads', 'tiktok' => 'TikTok', 'other' => 'Другое'];
     const AUDIO = ['webm' => 'audio/webm', 'mp3' => 'audio/mpeg', 'm4a' => 'audio/mp4', 'ogg' => 'audio/ogg', 'wav' => 'audio/wav', 'amr' => 'audio/amr', '3gp' => 'audio/3gpp', 'aac' => 'audio/aac'];
-    const LEAD = ['stage' => 'new', 'name' => '', 'phone' => '', 'lang' => 'uz', 'biz' => '', 'need' => [], 'has' => '', 'when' => '', 'note' => '', 'sum' => 0, 'next' => 0, 'start' => '', 'from' => '', 'sid' => '', 'src' => [], 'hist' => []];
+    const PAY = ['cash' => 'Наличные', 'card' => 'Перевод на карту', 'bank' => 'Счёт', 'online' => 'Click или Payme'];
+    const WHY = ['price' => 'Дорого', 'other' => 'Выбрал других', 'later' => 'Отложил', 'silent' => 'Перестал отвечать', 'notours' => 'Не наша услуга', 'spam' => 'Спам или ошибка'];
+    /** What is done on each of the three days. */
+    const PLAN = [1 => ['talk' => 'Поговорили о бизнесе', 'plan' => 'План страниц', 'design' => 'Дизайн показан клиенту'], 2 => ['pages' => 'Страницы на двух языках', 'panel' => 'Админ-панель', 'bot' => 'Telegram-бот и канал'], 3 => ['domain' => 'Домен, сервер, https', 'check' => 'Проверены кнопки и формы', 'ok' => 'Клиент посмотрел и принял']];
+    const LEAD = ['why' => '', 'pays' => [], 'plan' => [], 'domain' => '', 'until' => '', 'doneAt' => 0, 'todo' => '', 'stage' => 'new', 'name' => '', 'phone' => '', 'lang' => 'uz', 'biz' => '', 'need' => [], 'has' => '', 'when' => '', 'note' => '', 'sum' => 0, 'next' => 0, 'start' => '', 'from' => '', 'sid' => '', 'src' => [], 'hist' => []];
 
     public function __construct(private string $storage) {}
 
@@ -59,9 +63,10 @@ final class Crm {
             if (!isset($d[$id])) return false;
             $old = $d[$id] + self::LEAD;
             if (isset($set['stage']) && $set['stage'] !== $old['stage']) {
-                $old['hist'][] = ['t' => time(), 'k' => 'stage', 'text' => 'Этап: ' . self::STAGES[$set['stage']]];
+                $old['hist'][] = ['t' => time(), 'k' => 'stage', 's' => $set['stage'], 'text' => 'Этап: ' . self::STAGES[$set['stage']] . (!empty($set['why']) ? ', ' . mb_strtolower(self::WHY[$set['why']]) : '')];
                 if ($set['stage'] === 'work' && $old['start'] === '') $set += ['start' => date('Y-m-d')];
                 if (in_array($set['stage'], ['done', 'lost'], true)) $set['next'] = 0;
+                if ($set['stage'] === 'done') $set += ['doneAt' => time(), 'until' => $old['until'] ?: date('Y-m-d', strtotime('+1 year'))]; // the first year of domain and hosting is included
             }
             if (isset($set['next']) && $set['next'] !== $old['next']) $set['pinged'] = 0;
             if ($event) $old['hist'][] = ['t' => time()] + $event;
@@ -81,6 +86,53 @@ final class Crm {
         foreach ($leads as $id => $l) foreach ($l['hist'] as $e) if ($e['k'] === 'call') $out[] = $e + ['id' => $id, 'name' => $l['name'], 'phone' => $l['phone']];
         usort($out, fn($a, $b) => $b['t'] <=> $a['t']);
         return $out;
+    }
+
+    public static function paid(array $l): int { return array_sum(array_column($l['pays'], 'sum')); }
+
+    /** The furthest stage a lead has reached, 0..4 (a refused one keeps what it reached before). */
+    public static function reached(array $l): int {
+        $rank = ['new' => 0, 'talk' => 1, 'deal' => 2, 'work' => 3, 'done' => 4, 'lost' => 0];
+        return max(array_map(fn($s) => $rank[$s] ?? 0, [$l['stage'], ...array_column($l['hist'], 's')]));
+    }
+
+    /** Seconds from the order to our first step, or null while nobody has answered. */
+    public static function answered(array $l): ?int {
+        foreach ($l['hist'] as $e) if (in_array($e['k'], ['call', 'stage', 'msg'], true)) return max(0, $e['t'] - $l['at']);
+        return null;
+    }
+
+    /** Everything that needs the owner now: [lead id, what, details, urgent], most urgent first. */
+    public static function todo(array $leads): array {
+        $out = [];
+        foreach ($leads as $id => $l) {
+            $live = !in_array($l['stage'], ['done', 'lost'], true);
+            if ($l['stage'] === 'new' && self::answered($l) === null) $out[] = [$id, 'Ответить на заявку', $l['at'], time() - $l['at'] > 900];
+            if ($l['next'] && $l['next'] < strtotime('tomorrow')) $out[] = [$id, $l['todo'] ?: 'Связаться', $l['next'], $l['next'] < time()];
+            if ($l['stage'] === 'work' && $l['start'] !== '' && self::day($l['start']) >= 3) $out[] = [$id, self::day($l['start']) > 3 ? 'Срок проекта прошёл' : 'Сегодня сдаём проект', strtotime($l['start'] . ' +2 days'), self::day($l['start']) > 3];
+            $calls = array_filter($l['hist'], fn($e) => $e['k'] === 'call');
+            $last = end($calls);
+            if ($live && !$l['next'] && $last && in_array($last['res'], ['no', 'later'], true)) $out[] = [$id, 'Перезвонить', $last['t'], false];
+            if ($l['stage'] === 'done' && $l['sum'] > self::paid($l)) $out[] = [$id, 'Получить оплату', $l['doneAt'] ?: $l['at'], true];
+            if ($l['stage'] === 'done' && $l['until'] !== '' && strtotime($l['until']) < time() + 30 * 86400) $out[] = [$id, 'Продлить домен и хостинг', strtotime($l['until']), strtotime($l['until']) < time() + 7 * 86400];
+        }
+        usort($out, fn($a, $b) => [$b[3], $a[2]] <=> [$a[3], $b[2]]);
+        return $out;
+    }
+
+    /** Removes one note, call or payment (the $n-th history event); a recording goes with its call. */
+    public function forget(string $id, int $n, int $t): bool {
+        $rec = '';
+        $ok = $this->update('leads', function (&$d) use ($id, $n, $t, &$rec) {
+            $e = $d[$id]['hist'][$n] ?? null;
+            if (!$e || $e['t'] !== $t || !in_array($e['k'], ['note', 'call', 'pay', 'msg'], true)) return false;
+            $rec = $e['rec'] ?? '';
+            if ($e['k'] === 'pay') $d[$id]['pays'] = array_values(array_filter($d[$id]['pays'], fn($p) => $p['id'] !== $e['pid']));
+            array_splice($d[$id]['hist'], $n, 1);
+            return true;
+        });
+        if ($rec !== '') @unlink("$this->storage/calls/$rec");
+        return $ok;
     }
 
     /** Stores an uploaded recording. Returns its file name, '' when nothing was sent, or null when it is not audio. */

@@ -79,7 +79,7 @@ final class Visits {
                 $r = json_decode($line, true);
                 if (!is_array($r)) continue;
                 $s = &$out[$r['s']];
-                $s ??= ['sid' => $r['s'], 'ip' => $r['ip'], 'cc' => $r['cc'], 'ua' => $r['ua'], 'start' => $r['t'], 'n' => 1, 'sc' => '', 'src' => [], 'steps' => []];
+                $s ??= ['who' => $r['v'] ?? substr(md5($r['ip'] . $r['ua']), 0, 10), 'sid' => $r['s'], 'ip' => $r['ip'], 'cc' => $r['cc'], 'ua' => $r['ua'], 'start' => $r['t'], 'n' => 1, 'sc' => '', 'src' => [], 'steps' => []];
                 $s['end'] = $r['t'];
                 if (isset($r['p'])) {
                     if (!$s['src']) $s['src'] = $r['src'];

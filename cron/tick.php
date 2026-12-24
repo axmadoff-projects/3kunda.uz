@@ -11,7 +11,11 @@ $st = $config['storage'];
 $C = new Crm($st);
 foreach ($C->leads() as $id => $l) {
     if (!$l['next'] || $l['next'] > time() || !empty($l['pinged'])) continue;
-    if (Crm::telegram($st, "Пора связаться: " . ($l['name'] ?: 'клиент') . "\n{$l['phone']}\n{$config['url']}/admin/?p=lead&id=$id") === '') $C->change($id, ['pinged' => 1]);
+    if (Crm::telegram($st, ($l['todo'] ?: 'Пора связаться') . ': ' . ($l['name'] ?: 'клиент') . "\n{$l['phone']}\n{$config['url']}/admin/?p=lead&id=$id") === '') $C->change($id, ['pinged' => 1]);
+}
+foreach ($C->leads() as $id => $l) { // a month before the paid year ends
+    if ($l['stage'] !== 'done' || $l['until'] === '' || strtotime($l['until']) > time() + 30 * 86400 || ($l['renew'] ?? '') === $l['until'] || (int) date('G') < 9) continue;
+    if (Crm::telegram($st, "Скоро продлевать домен и хостинг: {$l['until']}\n" . ($l['domain'] ?: $l['name']) . "\n{$l['phone']}\n{$config['url']}/admin/?p=lead&id=$id") === '') $C->change($id, ['renew' => $l['until']]);
 }
 if (date('H:i') < '00:05') (new Visits("$st/visits"))->prune();
 $geo = new Geo("$st/geo");
