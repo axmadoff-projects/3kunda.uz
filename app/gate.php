@@ -30,9 +30,10 @@ function gate(array $config, string $lang): void {
         ? ['t' => 'Скоро открытие', 'h' => 'Новый сайт 3kunda скоро откроется', 'p' => 'Сайты, CRM, Telegram-боты и мобильные приложения с помощью AI.', 'l' => 'Введите PIN-код', 'wrong' => 'Неверный PIN-код', 'many' => 'Слишком много попыток. Попробуйте через 15 минут.', 'go' => 'Войти', 'other' => 'UZ']
         : ['t' => 'Tez orada', 'h' => '3kunda yangi sayti tez orada ochiladi', 'p' => 'AI yordamida saytlar, CRM, Telegram-botlar va mobil ilovalar.', 'l' => 'PIN-kodni kiriting', 'wrong' => 'PIN-kod noto‘g‘ri', 'many' => 'Urinishlar juda ko‘p. 15 daqiqadan so‘ng urinib ko‘ring.', 'go' => 'Kirish', 'other' => 'RU'];
     ?><!DOCTYPE html>
-<html lang="<?= $lang ?>">
+<html lang="<?= $lang ?>"<?= $lang === 'uz' ? ' translate="no"' : '' ?>>
 <head>
 <meta charset="utf-8">
+<?php if ($lang === 'uz'): // browsers offer to translate Uzbek pages ?><meta name="google" content="notranslate"><?php endif; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= h($T['t']) ?> | 3kunda</title>

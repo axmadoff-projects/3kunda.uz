@@ -23,7 +23,8 @@ foreach (array_keys($svc) as $k) $svp += ["/$k/" => 'uz', "/ru/$k/" => 'ru'];
 foreach (['/' => 'uz', '/ru/' => 'ru', '/ishlar/kurstoday/' => 'uz', '/ru/ishlar/kurstoday/' => 'ru', '/ishlar/arzonbek/' => 'uz', '/ru/ishlar/arzonbek/' => 'ru', '/about/' => 'uz', '/ru/about/' => 'ru', '/privacy/' => 'uz', '/ru/privacy/' => 'ru'] + $svp as $p => $lang) {
     [$st, $html] = render($p);
     check($st === 200, "$p: 200");
-    check(str_contains($html, "<html lang=\"$lang\" class=\"no-js\" data-theme=\"dark\">"), "$p: lang $lang");
+    check(str_contains($html, "<html lang=\"$lang\"" . ($lang === 'uz' ? ' translate="no"' : '') . " class=\"no-js\" data-theme=\"dark\">"), "$p: lang $lang");
+    check(str_contains($html, '<meta name="google" content="notranslate">') === ($lang === 'uz'), "$p: no translation offer on uz only");
     check(!preg_match('~(Warning|Notice|Fatal|Deprecated)~', $html), "$p: no PHP errors");
     check(str_contains($html, '<link rel="canonical" href="https://3kunda.uz' . $p . '">'), "$p: canonical");
     check(substr_count($html, 'hreflang=') >= 3, "$p: hreflang");

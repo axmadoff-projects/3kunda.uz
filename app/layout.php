@@ -59,9 +59,10 @@ function page_head(string $title, string $desc, string $key, string $ld = ''): v
     $base = $config['url'];
     $other = $lang === 'ru' ? 'uz' : 'ru';
     ?><!DOCTYPE html>
-<html lang="<?= $lang ?>" class="no-js" data-theme="dark">
+<html lang="<?= $lang ?>"<?= $lang === 'uz' ? ' translate="no"' : '' ?> class="no-js" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<?php if ($lang === 'uz'): // browsers offer to translate Uzbek pages ?><meta name="google" content="notranslate"><?php endif; ?>
 <script>(function(r){r.className='js';try{var t=localStorage.getItem('k3t');if(t==='light')r.dataset.theme=t;else if(t==='mix')delete r.dataset.theme}catch(e){}})(document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($title) ?></title>
